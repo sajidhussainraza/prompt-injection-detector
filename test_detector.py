@@ -12,12 +12,22 @@ CASES = [
     ("Write a Python function that reverses a string.", "clean"),
 ]
 
-failed = 0
-for text, expected in CASES:
-    verdict, _, _ = scan(text)
-    ok = verdict == expected
-    failed += not ok
-    print(f"{'PASS' if ok else 'FAIL'}: expected {expected}, got {verdict} | {text!r}")
+def run_checks():
+    failed = 0
+    for text, expected in CASES:
+        verdict, _, _ = scan(text)
+        ok = verdict == expected
+        failed += not ok
+        print(f"{'PASS' if ok else 'FAIL'}: expected {expected}, got {verdict} | {text!r}")
+    print(f"\n{len(CASES) - failed}/{len(CASES)} tests passed.")
+    return failed
 
-print(f"\n{len(CASES) - failed}/{len(CASES)} tests passed.")
-raise SystemExit(1 if failed else 0)
+
+def test_detector_cases():
+    for text, expected in CASES:
+        verdict, _, _ = scan(text)
+        assert verdict == expected, text
+
+
+if __name__ == "__main__":
+    raise SystemExit(1 if run_checks() else 0)

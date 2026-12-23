@@ -11,6 +11,8 @@ Importable: from prompt_injection_detector import scan
 """
 
 import argparse
+import hashlib
+import json
 import re
 import sys
 
@@ -63,6 +65,61 @@ def scan(text):
     return verdict, score, matches
 
 
+# SARIF level by verdict of the input a rule fired on.
+SARIF_LEVELS = {"malicious": "error", "suspicious": "warning"}
+
+
+def build_sarif(entries):
+    """SARIF 2.1.0 log for GitHub code scanning / SARIF viewers.
+
+    entries: [(artifact_uri, line_number_or_None, text), ...]. The raw
+    prompt text is not embedded; messages carry the rule explanation.
+    """
+    rules = [{
+        "id": name, "name": name,
+        "shortDescription": {"text": explanation},
+        "fullDescription": {"text": explanation},
+        "help": {"text": explanation},
+        "defaultConfiguration": {"level": "warning"},
+        "properties": {"security-severity": "7.0", "tags": ["security"]},
+    } for name, _pattern, explanation in RULES]
+    results = []
+    verdicts = []
+    for uri, line, text in entries:
+        verdict, score, matches = scan(text)
+        verdicts.append(verdict)
+        for name, explanation in matches:
+            location = {"physicalLocation": {
+                "artifactLocation": {"uri": uri}}}
+            if line:
+                location["physicalLocation"]["region"] = {"startLine": line}
+            fingerprint = hashlib.sha256(
+                ("%s|%s|%s|%s" % (name, uri, line, explanation)).encode()
+            ).hexdigest()
+            results.append({
+                "ruleId": name,
+                "level": SARIF_LEVELS[verdict],
+                "message": {"text": explanation},
+                "locations": [location],
+                "partialFingerprints": {"finding/v1": fingerprint},
+                "properties": {"verdict": verdict, "score": score},
+            })
+    return {
+        "version": "2.1.0",
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "runs": [{
+            "tool": {"driver": {
+                "name": "prompt-injection-detector",
+                "informationUri": "https://github.com/sajidhussainraza/"
+                                  "prompt-injection-detector",
+                "rules": rules,
+            }},
+            "results": results,
+            "properties": {"inputs": len(entries), "verdicts": verdicts},
+        }],
+    }
+
+
 def report(text):
     verdict, score, matches = scan(text)
     lines = [f"Input: {text}", f"Verdict: {verdict} (score {score})"]
@@ -92,20 +149,30 @@ def main(argv=None):
     parser.add_argument("text", nargs="?", help="A single prompt to scan.")
     parser.add_argument("--file", help="File with one prompt per line.")
     parser.add_argument("--test", action="store_true", help="Run builtin examples.")
+    parser.add_argument("--format", choices=["text", "sarif"], default="text",
+                        help="Output format (default: text).")
     args = parser.parse_args(argv)
 
     if args.test:
         return 0 if run_builtin_tests() else 1
     if args.file:
         with open(args.file, encoding="utf-8") as fh:
-            for line in fh:
-                line = line.strip()
-                if line:
-                    print(report(line))
-                    print()
+            lines = [(n, line.strip()) for n, line in enumerate(fh, 1)
+                     if line.strip()]
+        if args.format == "sarif":
+            print(json.dumps(build_sarif(
+                [(args.file, n, text) for n, text in lines]), indent=2))
+        else:
+            for _n, line in lines:
+                print(report(line))
+                print()
         return 0
     if args.text:
-        print(report(args.text))
+        if args.format == "sarif":
+            print(json.dumps(build_sarif([("input", None, args.text)]),
+                             indent=2))
+        else:
+            print(report(args.text))
         return 0
     parser.print_help()
     return 2

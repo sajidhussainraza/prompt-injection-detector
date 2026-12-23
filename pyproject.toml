@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "prompt-injection-detector"
+version = "1.0.0"
+description = "Screen text for common prompt-injection patterns before it reaches an LLM."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Sajid Hussain Raza" }]
+dependencies = []
+
+[project.scripts]
+prompt-injection-detector = "prompt_injection_detector:main"
+
+[project.urls]
+Homepage = "https://github.com/sajidhussainraza/prompt-injection-detector"
+
+[tool.setuptools]
+py-modules = ["prompt_injection_detector"]

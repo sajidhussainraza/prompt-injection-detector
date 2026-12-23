@@ -1,5 +1,7 @@
 # Prompt Injection Detector
 
+> Safe use: scan only systems you own or have permission to test.
+
 A small, dependency-free Python tool that screens user input for common
 prompt-injection patterns before it reaches an LLM. It is built as a
 teaching and lab aid: students and builders can see *why* an input was

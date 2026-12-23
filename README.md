@@ -53,6 +53,14 @@ python3 prompt_injection_detector.py --file examples.txt
 python3 prompt_injection_detector.py --test
 ```
 
+### SARIF output
+
+```bash
+python3 prompt_injection_detector.py --file examples.txt --format sarif > results.sarif
+```
+
+Emits SARIF 2.1.0 for GitHub code scanning or any SARIF viewer, one result per matched rule with the file line as its location (the raw prompt text is not embedded). Malicious inputs map to SARIF level `error`, suspicious to `warning`; exit codes are unchanged.
+
 No third-party dependencies and no network access, so it is safe to run
 in a classroom lab. It is also importable:
 
@@ -80,7 +88,7 @@ The rules are deliberately transparent and easy to extend: add a
 ## Tests
 
 ```bash
-python3 test_detector.py                      # 7/7 tests passed
+python3 test_detector.py                      # 11/11 tests passed
 python3 prompt_injection_detector.py --test   # 6/6 builtin tests passed
 ```
 
